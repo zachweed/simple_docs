@@ -1,0 +1,100 @@
+ssp
+====
+
+  Implements ability for multiple clients to interact with a centralized whiteboard, via a server
+
+server synposis
+================
+
+  ./ssps <port_number> <rows> <columns>
+
+  Calling the above command starts a server that listens for input on a set of sockets (e.g. JOIN, DRAW, and DONE)
+
+client synposis
+================
+
+  ./sspc <hostname> <port_number> <username>
+
+  Resulting from calling this program, if there is room for the client, then a session opens to a whiteboard, with a color combination chosen for the client. Subsequently, additional clients can also connect to the same <hostname> and <port_number>, so long as their username is different and there are less than 7 other clients in the session currently. Each of the clients can interact with the whiteboard, where their contributions are signified by custom color cominations specific to each client.
+
+
+client keymap
+==============
+
+  Moving the Cursor:
+
+    We can move the cursor through: 1) moving the arrow keys, 2) hitting the enter key, & 3) hitting the backspace key
+
+  Drawing Characters:
+
+    Simply type something on the screen
+
+  Killing the Client:
+
+    Ctrl-C & Ctrl-] both can kill the client
+
+  Killing the Server:
+
+    Ctrl-C
+
+server compiling
+================
+
+  make ssps
+
+client compiling
+=================
+
+  make sspc
+
+example usage
+=============
+
+  terminal 1 (terminal server):
+
+    ./ssps 7777 25 35
+
+  terminal 2 (client 1):
+
+    ./sspc localhost 7777 user1
+
+  terminal 3 (client 2):
+
+    ./sspc localhost 7777 user2
+
+
+technology
+===========
+
+  Behind the scenes, the code uses I/O multiplexing (via select) as a means of listening for input from multiple clients, and streaming output to multiple clients at once. As the messages come through, they are sent in traditional TCP streams, and thus could include one of: a single message (e.g. 'JOIN\n'), multiple (e.g. 'JOIN\nDRAW\n'), and partial messages ('JOI'). Each of these messages are stored in a stream buffer on the client, split on a delimiter as they are sent, and processed once there is a complete message to process. The program also makes use of signal handling, listening for SIGINT in order to properly kill the server if needed. In terms of the clients, we utilize ncurses as a means of drawing characters and working with a cursor along the whiteboard.
+
+protocol
+========
+
+  Each of the messages are sent via TCP request streams, and thus there could be multiple messages in a single stream, delimited by '\n'.
+
+  JOIN - Siginifies a client is attempting to join
+  DRAW - Identifies an ASCII code, and where to draw the character
+  WLCM - Sent if there is room for the client and they have valid dimensions
+  DONE - Indicates the client wants to disconnect from the server
+  DIMS - Returned if there are invalid dimensions provided
+  FULL - Sent if the ClientPool is full
+  SYTX - If an invalid command is sent to the server
+
+server status codes
+====================
+
+  0 if success
+  1 on error
+
+exit statuses
+====================
+
+  0 if success
+  1 on error
+
+notes
+=====
+
+  The original implementation was not removing a character while pressing the backspace key, so that logic was preserved.
+
