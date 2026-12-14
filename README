@@ -1,4 +1,4 @@
-ssp
+simple_docs
 ====
 
   Implements ability for multiple clients to interact with a centralized whiteboard, via a server
